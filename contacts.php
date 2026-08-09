@@ -1,118 +1,90 @@
 #!/usr/bin/env php
 <?php
 
+require_once __DIR__ . '/src/Contact.php';
+require_once __DIR__ . '/src/RepositoryInterface.php';
+require_once __DIR__ . '/src/ContactRepository.php';
+
+use App\ContactRepository;
+use App\RepositoryInterface;
+use App\Contact;
+
 const FILE_PATH = __DIR__ . '/contacts.json';
 
 /**
- * Charge les contacts depuis le fichier JSON.
+ * Petite CLI qui pilote un RepositoryInterface.
+ * Ne connaît rien du mécanisme de persistance sous-jacent.
  */
-function loadContacts(): array {
-    if (!file_exists(FILE_PATH)) {
-        return [];
-    }
-    $json = file_get_contents(FILE_PATH);
-    return json_decode($json, true) ?: [];
-}
-
-/**
- * Sauvegarde les contacts dans le fichier JSON.
- */
-function saveContacts(array $contacts): void {
-    file_put_contents(FILE_PATH, json_encode($contacts, JSON_PRETTY_PRINT));
-}
-
-/**
- * Ajoute un contact.
- */
-function addContact(string $name, string $phone): void {
-    $contacts = loadContacts();
-    $contacts[] = [
-        'id' => uniqid(),
-        'name' => $name,
-        'phone' => $phone,
-    ];
-    saveContacts($contacts);
-    echo "✔ Contact ajouté : $name\n";
-}
-
-/**
- * Liste tous les contacts.
- */
-function listContacts(): void {
-    $contacts = loadContacts();
-    if (empty($contacts)) {
-        echo "Aucun contact.\n";
-        return;
+class ContactsCli
+{
+    public function __construct(private RepositoryInterface $repository)
+    {
     }
 
-    foreach ($contacts as $c) {
-        echo "- [{$c['id']}] {$c['name']} : {$c['phone']}\n";
-    }
-}
+    public function run(array $argv): void
+    {
+        $command = $argv[1] ?? null;
 
-/**
- * Recherche un contact par nom.
- */
-function searchContact(string $query): void {
-    $contacts = loadContacts();
-    $results = array_filter($contacts, fn($c) =>
-        stripos($c['name'], $query) !== false
-    );
-
-    if (empty($results)) {
-        echo "Aucun résultat pour '$query'.\n";
-        return;
+        match ($command) {
+            'add' => $this->add($argv[2] ?? '', $argv[3] ?? ''),
+            'list' => $this->list(),
+            'search' => $this->search($argv[2] ?? ''),
+            'delete' => $this->delete($argv[2] ?? ''),
+            default => $this->usage(),
+        };
     }
 
-    foreach ($results as $c) {
-        echo "- [{$c['id']}] {$c['name']} : {$c['phone']}\n";
-    }
-}
-
-/**
- * Supprime un contact par ID.
- */
-function deleteContact(string $id): void {
-    $contacts = loadContacts();
-    $filtered = array_filter($contacts, fn($c) => $c['id'] !== $id);
-
-    if (count($filtered) === count($contacts)) {
-        echo "❌ Aucun contact trouvé avec l'ID $id\n";
-        return;
+    private function add(string $name, string $phone): void
+    {
+        $contact = $this->repository->add($name, $phone);
+        echo "✔ Contact ajouté : {$contact->getName()}\n";
     }
 
-    saveContacts(array_values($filtered));
-    echo "✔ Contact supprimé.\n";
-}
+    private function list(): void
+    {
+        $this->printContacts($this->repository->findAll(), "Aucun contact.\n");
+    }
 
-/**
- * Router CLI
- */
-$argv = $_SERVER['argv'];
-$command = $argv[1] ?? null;
+    private function search(string $query): void
+    {
+        $results = $this->repository->search($query);
+        $this->printContacts($results, "Aucun résultat pour '$query'.\n");
+    }
 
-switch ($command) {
-    case 'add':
-        addContact($argv[2] ?? '', $argv[3] ?? '');
-        break;
+    private function delete(string $id): void
+    {
+        if ($this->repository->delete($id)) {
+            echo "✔ Contact supprimé.\n";
+        } else {
+            echo "❌ Aucun contact trouvé avec l'ID $id\n";
+        }
+    }
 
-    case 'list':
-        listContacts();
-        break;
+    /**
+     * @param Contact[] $contacts
+     */
+    private function printContacts(array $contacts, string $emptyMessage): void
+    {
+        if (empty($contacts)) {
+            echo $emptyMessage;
+            return;
+        }
 
-    case 'search':
-        searchContact($argv[2] ?? '');
-        break;
+        foreach ($contacts as $contact) {
+            echo "- $contact\n";
+        }
+    }
 
-    case 'delete':
-        deleteContact($argv[2] ?? '');
-        break;
-
-    default:
+    private function usage(): void
+    {
         echo "Usage:\n";
         echo "  php contacts.php add \"Nom\" \"Téléphone\"\n";
         echo "  php contacts.php list\n";
         echo "  php contacts.php search \"Nom\"\n";
         echo "  php contacts.php delete ID\n";
-        break;
+    }
 }
+
+$repository = new ContactRepository(FILE_PATH);
+$cli = new ContactsCli($repository);
+$cli->run($_SERVER['argv']);
