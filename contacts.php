@@ -1,9 +1,7 @@
 #!/usr/bin/env php
 <?php
 
-require_once __DIR__ . '/src/Contact.php';
-require_once __DIR__ . '/src/RepositoryInterface.php';
-require_once __DIR__ . '/src/ContactRepository.php';
+require_once __DIR__ . '/vendor/autoload.php';
 
 use App\ContactRepository;
 use App\RepositoryInterface;

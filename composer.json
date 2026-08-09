@@ -1,0 +1,42 @@
+{
+    "name": "terrier/php-contacts-cli",
+    "authors": [
+        {
+            "name": "J4cKr0y",
+            "email": "Kiky270281@gmail.com"
+        }
+    ],
+    "require": {}
+}
+
+{
+  "name": "j4ckr0y/php-contacts-cli",
+  "authors": [
+        {
+            "name": "J4cKr0y",
+            "email": "Kiky270281@gmail.com"
+        }
+  "description": "Mini-CRUD CLI pour gérer des contacts stockés en JSON, sans framework.",
+  "type": "project",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.1",
+    "ramsey/uuid": "^4.7"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^10.5"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

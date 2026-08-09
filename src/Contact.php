@@ -2,6 +2,8 @@
 
 namespace App;
 
+use Ramsey\Uuid\Uuid;
+
 /**
  * Représente un contact.
  */
@@ -16,13 +18,13 @@ class Contact
 
     public static function create(string $name, string $phone): self
     {
-        return new self(uniqid(), $name, $phone);
+        return new self(Uuid::uuid4()->toString(), $name, $phone);
     }
 
     public static function fromArray(array $data): self
     {
         return new self(
-            $data['id'] ?? uniqid(),
+            $data['id'] ?? Uuid::uuid4()->toString(),
             $data['name'] ?? '',
             $data['phone'] ?? '',
         );
